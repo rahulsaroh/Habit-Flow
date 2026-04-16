@@ -6,7 +6,9 @@ import '../core/designsystem/theme/app_colors.dart';
 import '../core/services/notification_service.dart';
 import '../core/services/notification_helper.dart';
 import '../core/services/background_task_service.dart';
+import '../core/services/habit_seeder.dart';
 import '../di/service_locator.dart';
+import '../data/local/database/app_database.dart';
 import '../ui/screens/splash/splash_screen.dart';
 import '../ui/screens/onboarding/onboarding_screen.dart';
 import '../ui/screens/onboarding/get_started_screen.dart';
@@ -31,6 +33,10 @@ void main() async {
   
   await getIt<NotificationService>().initialize();
   await getIt<NotificationHelper>().initialize();
+  
+  final db = AppDatabase.instance;
+  await HabitSeeder.seedHabits(db);
+  
   await getIt<BackgroundTaskService>().initialize();
   await getIt<BackgroundTaskService>().schedulePeriodicSync();
   

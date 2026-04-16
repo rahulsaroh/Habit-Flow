@@ -302,7 +302,9 @@ class _HabitsTabScreenState extends ConsumerState<HabitsTabScreen>
             Switch(
               value: habit.isActive,
               onChanged: (value) {
-                if (!value) {
+                if (value) {
+                  viewModel.activateHabit(habit.id);
+                } else {
                   viewModel.archiveHabit(habit.id);
                 }
               },

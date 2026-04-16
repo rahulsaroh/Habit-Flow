@@ -248,6 +248,20 @@ class HabitsViewModel extends ChangeNotifier {
     }
   }
 
+  Future<bool> activateHabit(String id) async {
+    try {
+      final db = _ref.read(appDatabaseProvider);
+      final existing = _allHabits.firstWhere((h) => h.id == id);
+      await db.updateHabit(existing.copyWith(isActive: true));
+      await loadHabits();
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
   void clearError() {
     _error = null;
     notifyListeners();

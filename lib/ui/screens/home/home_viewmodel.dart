@@ -11,6 +11,9 @@ import '../../../domain/model/habit.dart';
 import '../../../domain/model/habit_entry.dart';
 import '../../../domain/model/mood_entry.dart';
 import '../../../core/utils/date_utils.dart' as app_date;
+import '../progress/progress_viewmodel.dart';
+
+enum HabitStatusFilter { all, pending, completed }
 
 final homeViewModelProvider = ChangeNotifierProvider((ref) {
   return HomeViewModel(ref);
@@ -23,6 +26,7 @@ class HomeViewModel extends ChangeNotifier {
   List<HabitWithCompletion> _filteredHabits = [];
   DateTime _selectedDate = DateTime.now();
   TodaySummary _summaryStats = const TodaySummary();
+  HabitStatusFilter _selectedStatus = HabitStatusFilter.all;
   MoodEntry? _moodForToday;
   SyncStatus _syncStatus = SyncStatus.synced;
   String _userName = '';
@@ -39,6 +43,7 @@ class HomeViewModel extends ChangeNotifier {
   String get userAvatar => _userAvatar;
   bool get isLoading => _isLoading;
   HabitCategory? get selectedCategory => _selectedCategory;
+  HabitStatusFilter get selectedStatus => _selectedStatus;
 
   static const List<String> _avatars = ['🐻', '🦊', '🐼', '🐨', '🦁', '🐯', '🐸', '🐧'];
 
@@ -69,20 +74,17 @@ class HomeViewModel extends ChangeNotifier {
       final today = _selectedDate;
       final todayStr = '${today.day} ${app_date.DateUtils.getMonth(today)} ${today.year}';
 
-      final habits = await db.getActiveHabits();
-      final entries = await db.getEntriesForDate(todayStr);
-      final entryMap = {for (var e in entries) e.habitId: e};
+      final rows = await db.getTodayHabitsWithStatus();
 
-      _todayHabits = habits.map((habit) {
-        final entry = entryMap[habit.id];
+      _todayHabits = rows.map((r) {
         return HabitWithCompletion(
-          habitId: habit.id,
-          habitName: habit.name,
-          iconEmoji: habit.iconEmoji,
-          colorHex: habit.colorHex,
-          xpValue: habit.xpValue,
-          streak: habit.streak,
-          isCompleted: entry?.isCompleted ?? false,
+          habitId: r['id'] as String,
+          habitName: r['name'] as String,
+          iconEmoji: r['iconEmoji'] as String,
+          colorHex: r['colorHex'] as String? ?? '#FFFFFF',
+          xpValue: r['xpValue'] as int? ?? 1,
+          streak: r['streak'] as int? ?? 0,
+          isCompleted: (r['isCompleted'] as int? ?? 0) == 1,
         );
       }).toList();
 
@@ -130,11 +132,21 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   void _applyFilter() {
-    if (_selectedCategory == null) {
-      _filteredHabits = List.from(_todayHabits);
-    } else {
-      _filteredHabits = List.from(_todayHabits);
+    var list = List<HabitWithCompletion>.from(_todayHabits);
+
+    if (_selectedCategory != null) {
+      list = list.where((h) =>
+          // category filtering requires additional lookup; keeping all for now
+          true).toList();
     }
+
+    if (_selectedStatus == HabitStatusFilter.pending) {
+      list = list.where((h) => !h.isCompleted).toList();
+    } else if (_selectedStatus == HabitStatusFilter.completed) {
+      list = list.where((h) => h.isCompleted).toList();
+    }
+
+    _filteredHabits = list;
     notifyListeners();
   }
 
@@ -148,38 +160,28 @@ class HomeViewModel extends ChangeNotifier {
     _applyFilter();
   }
 
+  void setSelectedStatus(HabitStatusFilter status) {
+    _selectedStatus = status;
+    _applyFilter();
+  }
+
   Future<void> onHabitChecked(String habitId, bool isCompleted) async {
     final db = _ref.read(appDatabaseProvider);
     final today = _selectedDate;
     final todayStr = '${today.day} ${app_date.DateUtils.getMonth(today)} ${today.year}';
-    final dateObj = DateTime(today.year, today.month, today.day);
 
     if (isCompleted) {
-      final habit = _todayHabits.firstWhere((h) => h.habitId == habitId);
-      final entry = HabitEntry(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        habitId: habitId,
-        date: todayStr,
-        dayOfWeek: app_date.DateUtils.getDayOfWeek(dateObj),
-        weekNumber: app_date.DateUtils.getWeekNumber(dateObj),
-        month: app_date.DateUtils.getMonth(dateObj),
-        year: app_date.DateUtils.getYear(dateObj),
-        isCompleted: true,
-        completedAt: DateTime.now(),
-      );
-      await db.insertHabitEntry(entry);
+      await db.quickMarkHabitCompleted(habitId, todayStr);
     } else {
-      final existing = await db.getHabitEntry(habitId, todayStr);
-      if (existing != null) {
-        await db.updateHabitEntry(existing.copyWith(
-          isCompleted: false,
-          completedAt: null,
-          isSynced: false,
-        ));
-      }
+      await db.quickMarkHabitUncompleted(habitId, todayStr);
     }
 
     await loadTodayData();
+
+    // refresh progress screen immediately
+    try {
+      _ref.read(progressViewModelProvider.notifier).loadProgressData();
+    } catch (_) {}
   }
 
   Future<void> onMoodSelected(MoodType mood) async {

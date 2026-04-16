@@ -73,6 +73,9 @@ class _HomeTabScreenState extends ConsumerState<HomeTabScreen>
                 child: _buildHabitHeader(viewModel),
               ),
               SliverToBoxAdapter(
+                child: _buildStatusChips(viewModel),
+              ),
+              SliverToBoxAdapter(
                 child: _buildFilterChips(viewModel),
               ),
               _buildHabitList(viewModel),
@@ -462,6 +465,39 @@ class _HomeTabScreenState extends ConsumerState<HomeTabScreen>
     );
   }
 
+  Widget _buildStatusChips(HomeViewModel viewModel) {
+    final statuses = {
+      'All': HabitStatusFilter.all,
+      'Pending': HabitStatusFilter.pending,
+      'Completed': HabitStatusFilter.completed,
+    };
+
+    return Container(
+      height: 50,
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        children: statuses.entries.map((e) {
+          final isSelected = viewModel.selectedStatus == e.value;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: Text(e.key),
+              selected: isSelected,
+              onSelected: (_) => viewModel.setSelectedStatus(e.value),
+              selectedColor: AppColors.primary,
+              backgroundColor: AppColors.surface,
+              labelStyle: AppTypography.body.copyWith(
+                color: isSelected ? Colors.white : AppColors.textPrimary,
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
   Widget _buildHabitList(HomeViewModel viewModel) {
     if (viewModel.isLoading) {
       return const SliverToBoxAdapter(
@@ -494,12 +530,12 @@ class _HomeTabScreenState extends ConsumerState<HomeTabScreen>
       direction: DismissDirection.horizontal,
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
-          viewModel.onHabitChecked(habit.habitId, true);
-          return true;
+          await viewModel.onHabitChecked(habit.habitId, true);
         } else {
-          viewModel.onHabitChecked(habit.habitId, false);
-          return true;
+          await viewModel.onHabitChecked(habit.habitId, false);
         }
+        // prevent the Dismissible from removing the item from the list
+        return false;
       },
       background: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
