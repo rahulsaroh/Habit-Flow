@@ -1,0 +1,2053 @@
+# HabitFlow App — Complete Build Prompt Based on Habitly UI Kit
+## (12 Phases — Based on Deep Analysis of Habitly's Design System)
+
+---
+
+### 🎨 DESIGN SYSTEM REFERENCE (Apply to ALL Phases)
+
+```
+Before starting any phase, establish and use this design system throughout:
+
+TYPOGRAPHY (Google Fonts — free):
+- Primary Font: "Plus Jakarta Sans" (headings, buttons, labels)
+- Secondary Font: "Inter" (body text, descriptions, data)
+- Font Scale:
+  • Display:  32sp Bold    — screen titles
+  • H1:       24sp Bold    — section headers
+  • H2:       20sp SemiBold — card titles
+  • H3:       16sp SemiBold — sub-headers
+  • Body:     14sp Regular  — descriptions
+  • Caption:  12sp Regular  — timestamps, labels
+  • Overline: 11sp Medium   — tags, badges
+
+COLOR SYSTEM (Light Mode — Modern Theme):
+PRIMARY PALETTE:
+  • Primary:        #7C6FCD  (Muted Purple — main brand color)
+  • Primary Dark:   #5A4FB3
+  • Primary Light:  #EDE9FF
+  • Secondary:      #4CAF82  (Mint Green — success/complete)
+  • Secondary Light:#E8F8EF
+  • Accent:         #FF7043  (Warm Orange — streaks/alerts)
+  • Accent Yellow:  #FFD600  (Gold — achievements/XP)
+
+NEUTRALS:
+  • Background:     #F8F7FF  (off-white with purple tint)
+  • Surface:        #FFFFFF
+  • Surface Variant:#F2F0FA
+  • Border:         #E4E1F5
+  • Text Primary:   #1A1630
+  • Text Secondary: #6B6580
+  • Text Hint:      #A09AB8
+
+SEMANTIC COLORS:
+  • Success:        #4CAF82
+  • Warning:        #FFB300
+  • Error:          #F44336
+  • Info:           #42A5F5
+
+COLOR SYSTEM (Dark Mode):
+  • Background:     #0F0D1A
+  • Surface:        #1C1830
+  • Surface Variant:#252240
+  • Border:         #352F55
+  • Text Primary:   #F0EEF8
+  • Text Secondary: #9D97B8
+  • Primary:        #9D91E0
+  • Secondary:      #5DC490
+
+HABIT CATEGORY COLORS (for habit cards):
+  • Health:         #4CAF82 (green)
+  • Fitness:        #FF7043 (orange)
+  • Mind:           #7C6FCD (purple)
+  • Water:          #42A5F5 (blue)
+  • Sleep:          #5C6BC0 (indigo)
+  • Food:           #FF8F00 (amber)
+  • Social:         #EC407A (pink)
+  • Learning:       #26C6DA (cyan)
+
+CORNER RADIUS:
+  • Cards:          16dp
+  • Buttons:        12dp
+  • Chips/Tags:     20dp (pill)
+  • Bottom Sheet:   24dp (top corners)
+  • Input Fields:   12dp
+  • FAB:            16dp
+
+ELEVATION / SHADOWS:
+  • Card shadow: 0dp offset, 12dp blur, 8% opacity black
+  • Bottom nav shadow: 0dp -1dp, 8dp blur
+
+SPACING SYSTEM (8dp grid):
+  • xs: 4dp   sm: 8dp   md: 16dp   lg: 24dp   xl: 32dp   xxl: 48dp
+
+ICONS: Material Symbols Rounded (Google free icon set)
+
+BOTTOM NAVIGATION (4 tabs):
+  • Home (house icon)
+  • Habits (check-circle icon)
+  • Progress (bar-chart icon)
+  • Profile (person icon)
+
+NEOBRUTALISM THEME (alternate theme, same colors but):
+  • All cards: 2dp solid border (#1A1630)
+  • Shadows: 4dp x 4dp solid offset shadow (no blur)
+  • Buttons: 2dp border + 3dp solid offset
+
+ANIMATIONS:
+  • Default transition: 280ms ease-in-out
+  • Spring animation: stiffness=400, dampingRatio=0.7
+  • Checkbox check: 200ms spring draw
+  • Screen transition: shared element + slide (250ms)
+  • Confetti: particle system on level-up/achievement
+```
+
+---
+
+## PHASE 1 — Project Setup, Architecture & Design Foundation
+
+```
+Build an Android habit tracking app called "HabitFlow" inspired by the 
+Habitly UI Kit design. This is Phase 1 — project setup only.
+
+TECH STACK:
+- Language: flutter
+- UI: Jetpack Compose (Material3)
+- Architecture: MVVM + Clean Architecture
+- DI: Hilt
+- Local DB: Room
+- Async: flutter Coroutines + StateFlow
+- Networking: Retrofit + OkHttp + Gson
+- Background: WorkManager
+- Preferences: DataStore Proto
+- Navigation: Navigation Compose
+- Google Fonts: Downloadable fonts API (Plus Jakarta Sans + Inter)
+- Charts: Vico (Compose-native chart library)
+- Animations: Lottie Compose
+- Widget: Glance (Jetpack Compose-based widget)
+
+GRADLE SETUP:
+Add all dependencies listed above. Use version catalogs (libs.versions.toml).
+Target SDK: 35, Min SDK: 26, flutter: 2.0+, Compose BOM: latest
+
+PROJECT PACKAGE STRUCTURE:
+com.habitflow/
+├── core/
+│   ├── designsystem/
+│   │   ├── theme/          (Color.kt, Type.kt, Theme.kt, Shape.kt)
+│   │   ├── components/     (reusable composables)
+│   │   └── animation/      (animation specs)
+│   ├── utils/              (date helpers, formatters)
+│   └── extensions/
+├── data/
+│   ├── local/
+│   │   ├── entity/
+│   │   ├── dao/
+│   │   └── database/
+│   ├── remote/
+│   │   ├── api/
+│   │   └── dto/
+│   └── repository/
+├── domain/
+│   ├── model/
+│   └── usecase/
+├── ui/
+│   ├── navigation/
+│   ├── screens/
+│   │   ├── splash/
+│   │   ├── onboarding/
+│   │   ├── auth/
+│   │   ├── home/
+│   │   ├── habits/
+│   │   ├── progress/
+│   │   └── profile/
+│   └── components/
+├── widget/
+├── worker/
+└── di/
+
+DESIGN SYSTEM IMPLEMENTATION (core/designsystem/theme/):
+
+Color.kt — implement the full color system from the design reference above.
+Include light and dark ColorScheme objects.
+
+Type.kt — implement Plus Jakarta Sans + Inter font families.
+Apply the full font scale (Display, H1, H2, H3, Body, Caption, Overline).
+
+Shape.kt — implement all corner radii (cards=16dp, buttons=12dp, etc.)
+
+Theme.kt — HabitFlowTheme composable that:
+- Detects system dark/light mode (also supports manual override from DataStore)
+- Applies the correct ColorScheme
+- Applies typography and shapes
+- Supports "neobrutalism" theme variant (boolean param)
+
+DATASTORE SETUP:
+Create AppPreferences.proto with fields:
+- is_onboarded: bool
+- is_dark_mode: bool
+- is_neobrutalism_theme: bool
+- user_name: string
+- user_avatar_index: int
+- google_account_email: string
+- google_sheet_id: string
+- last_sync_timestamp: int64
+- reminder_time_hour: int32
+- reminder_time_minute: int32
+- sync_frequency_minutes: int32
+- total_xp: int32
+- current_level: int32
+
+NAVIGATION SETUP:
+Create AppNavGraph with these routes:
+- splash
+- onboarding/{page}
+- auth/sign_in
+- auth/sign_up
+- auth/forgot_password
+- auth/account_setup
+- main (scaffold with bottom nav):
+    - home
+    - habits
+    - progress
+    - profile
+- habit_detail/{habitId}
+- add_habit
+- edit_habit/{habitId}
+- report_detail
+- achievement_list
+- settings
+- subscription
+
+Bottom navigation bar:
+- Styled with Surface + shadow
+- Active item: filled icon + label in Primary color
+- Inactive: outlined icon + Text Secondary color
+- No label for inactive items (icon only when inactive)
+- Animate icon change with spring
+
+APPLICATION CLASS:
+@HiltAndroidApp class HabitFlowApp : Application()
+
+EXPECTED OUTPUT:
+- App compiles with no errors
+- HabitFlowTheme works in light and dark mode
+- Bottom nav navigates between 4 empty placeholder screens
+- Design tokens (colors, fonts, shapes) are all correctly applied
+- Splash screen shows app logo centered on Primary color background
+```
+
+---
+
+## PHASE 2 — Onboarding, Auth & Account Setup Screens
+
+```
+Build the complete onboarding, authentication, and account setup flow 
+for HabitFlow. Model visuals exactly on Habitly's style.
+
+SPLASH SCREEN:
+- Full screen background: Primary color (#7C6FCD)
+- Center: App logo (leaf/checkmark icon in white) + "HabitFlow" wordmark
+- Tagline below: "Build habits. Level up your life."
+- After 2 seconds: navigate to onboarding (if first launch) or home
+
+ONBOARDING SCREENS (3 slides + get started):
+Use a HorizontalPager with dot indicators at bottom.
+
+Slide 1 — "Track Your Habits":
+- Large illustration: phone with habit checklist (use Lottie animation)
+- Title: "Track Your Daily Habits"
+- Subtitle: "Build powerful routines and never miss a day again"
+- Background: subtle purple gradient
+
+Slide 2 — "Stay Motivated":
+- Illustration: trophy/achievement animation (Lottie)
+- Title: "Earn XP & Level Up"
+- Subtitle: "Complete habits, earn points, unlock achievements and badges"
+
+Slide 3 — "Track Your Mood":
+- Illustration: mood emoji faces animation (Lottie)
+- Title: "Check In Daily"
+- Subtitle: "Log your mood every day and discover how habits affect your wellbeing"
+
+Each slide:
+- Skip button (top right, text style)
+- Back/Next chevron buttons (bottom area)
+- Dot page indicator (active = Primary, inactive = Border color)
+- Smooth shared element transition between slides
+
+Get Started screen (after slide 3):
+- "Join HabitFlow" heading
+- [Sign Up with Google] button (white with Google logo)
+- [Sign Up with Email] button (Primary filled)
+- "Already have an account? Sign In" link
+
+SIGN IN SCREEN:
+- Back arrow top left
+- Screen title: "Welcome Back 👋"
+- Subtitle: "Sign in to continue your journey"
+- Email input field (outlined, rounded 12dp, label floats)
+- Password input field (with show/hide toggle icon)
+- "Forgot Password?" link right-aligned
+- [Sign In] button (Primary, full width, 56dp height)
+- Divider "OR"
+- [Continue with Google] button (outlined, white)
+- "Don't have an account? Sign Up" link at bottom
+
+SIGN UP SCREEN:
+- Full Name input
+- Email input
+- Password input (with strength indicator bar below)
+  • Weak = red bar 1/4
+  • Fair = orange bar 2/4
+  • Good = yellow bar 3/4
+  • Strong = green bar 4/4
+- Confirm Password input
+- Terms checkbox: "I agree to Terms & Privacy Policy"
+- [Create Account] button
+- [Continue with Google]
+- "Already have an account? Sign In"
+
+FORGOT PASSWORD SCREEN:
+- Illustration: envelope icon (Lottie)
+- "Forgot Password?" title
+- Subtitle: "Enter your email and we'll send a reset link"
+- Email input
+- [Send Reset Link] button
+- Success state: shows checkmark animation + "Check your email!"
+
+ACCOUNT SETUP SCREEN (after sign up, one-time):
+This is a multi-step setup flow with a progress bar at top.
+
+Step 1 — Your Name:
+- "What should we call you?"
+- Name input field
+- Avatar selector: horizontal scroll of 8 illustrated animal/character avatars
+  (each is a colored circle with an emoji — 🐻 🦊 🐼 🐨 🦁 🐯 🐸 🐧)
+- [Continue] button
+
+Step 2 — Your Goal:
+- "What's your main goal?"
+- Grid of 6 goal cards (2 columns):
+  💪 Get Fit | 🧘 Mindfulness | 📖 Learning | 💧 Stay Hydrated
+  😴 Better Sleep | 🥗 Eat Healthy
+- Each card: icon + label, rounded 16dp, border
+- Selected state: Primary background + white text
+- Multi-select allowed
+
+Step 3 — Daily Reminder:
+- "When should we remind you?"
+- Time picker (drum scroll or clock)
+- Toggle: "Enable daily reminder"
+- Days selector: Mon Tue Wed Thu Fri Sat Sun (pill toggles)
+
+Step 4 — Connect Google Sheet:
+- "Sync your data to Google Sheets"
+- Illustration: Google Sheets icon
+- [Connect Google Account] button
+- Input: paste your Sheet ID or URL
+- [Verify & Connect] button
+- Skip option: "I'll set this up later"
+
+Step 5 — All Done!:
+- Confetti Lottie animation
+- "You're all set, [Name]! 🎉"
+- Your level: "Level 1 — Beginner" badge
+- [Start Tracking] button → navigates to Home
+
+INPUT FIELD DESIGN (reusable component):
+- Outlined style (not filled)
+- 12dp corner radius
+- Border: #E4E1F5 default → Primary when focused → Error red when invalid
+- Label floats on focus/filled
+- Error text below in red
+- Icon slot left and right
+- 56dp height
+
+ALL SCREENS STYLING:
+- White/Surface background
+- 16dp horizontal padding on all screens
+- Status bar: transparent, icons match theme
+- Keyboard: adjustResize behavior
+- Loading state: CircularProgressIndicator in Primary color centered
+
+EXPECTED OUTPUT:
+- Full onboarding flow works (3 slides + skip)
+- Sign in, sign up, forgot password all work with form validation
+- Account setup 5-step flow completes and navigates to home
+- Google sign-in integrated
+- All fields validate correctly (email format, password match, etc.)
+- Dark mode works on all screens
+```
+
+---
+
+## PHASE 3 — Data Layer: Room DB, Models & Google Sheets Repository
+
+```
+Build the complete data layer for HabitFlow including all entities, 
+DAOs, domain models, Google Sheets DTOs, and repository implementations.
+
+DOMAIN MODELS (domain/model/):
+
+data class Habit(
+    val id: String,                    // UUID
+    val name: String,
+    val description: String,
+    val frequency: HabitFrequency,     // DAILY/WEEKLY/MONTHLY/QUARTERLY/YEARLY
+    val category: HabitCategory,       // HEALTH/FITNESS/MIND/WATER/SLEEP/FOOD/SOCIAL/LEARNING
+    val iconEmoji: String,             // "💧"
+    val colorHex: String,              // "#42A5F5"
+    val xpValue: Int,                  // 1-5
+    val targetDaysOfWeek: List<Int>,   // for WEEKLY: [1,3,5] = Mon,Wed,Fri
+    val targetDayOfMonth: Int,         // for MONTHLY: 1-31
+    val reminderEnabled: Boolean,
+    val reminderTime: String,          // "08:00"
+    val columnIndex: Int,              // column position in Google Sheet
+    val targetSheet: String,           // "Daily"/"Weekly" etc.
+    val isActive: Boolean,
+    val isOneTimeTask: Boolean,        // regular habit vs one-time task
+    val createdAt: Long,
+    val streak: Int,                   // current streak (computed)
+    val bestStreak: Int,
+    val totalCompletions: Int
+)
+
+enum class HabitFrequency { DAILY, WEEKLY, MONTHLY, QUARTERLY, YEARLY }
+
+enum class HabitCategory {
+    HEALTH, FITNESS, MIND, WATER, SLEEP, FOOD, SOCIAL, LEARNING
+    
+    fun color(): String  // returns hex color for each category
+    fun defaultEmoji(): String
+}
+
+data class HabitEntry(
+    val id: String,
+    val habitId: String,
+    val date: String,           // "06 April 2026"
+    val dayOfWeek: String,      // "monday"
+    val weekNumber: String,     // "14th"
+    val month: String,          // "april"
+    val year: Int,
+    val isCompleted: Boolean,
+    val completedAt: Long?,     // timestamp when marked done
+    val isSynced: Boolean,
+    val syncAttempts: Int
+)
+
+data class MoodEntry(
+    val id: String,
+    val date: String,
+    val mood: MoodType,         // AWFUL/BAD/OKAY/GOOD/AMAZING
+    val note: String,
+    val createdAt: Long
+)
+
+enum class MoodType(val emoji: String, val label: String, val color: String) {
+    AWFUL("😞", "Awful", "#F44336"),
+    BAD("😕", "Bad", "#FF7043"),
+    OKAY("😐", "Okay", "#FFB300"),
+    GOOD("😊", "Good", "#4CAF82"),
+    AMAZING("🤩", "Amazing", "#7C6FCD")
+}
+
+data class Achievement(
+    val id: String,
+    val title: String,
+    val description: String,
+    val iconEmoji: String,
+    val requiredXp: Int?,
+    val requiredStreak: Int?,
+    val isUnlocked: Boolean,
+    val unlockedAt: Long?
+)
+
+data class UserStats(
+    val totalXp: Int,
+    val currentLevel: Int,
+    val levelName: String,
+    val currentStreak: Int,
+    val longestStreak: Int,
+    val totalHabitsCompleted: Int,
+    val perfectDays: Int,
+    val joinedDate: Long
+)
+
+ROOM DATABASE ENTITIES (data/local/entity/):
+
+HabitEntity (table: habits)
+HabitEntryEntity (table: habit_entries)
+  - Composite index: (habitId, date)
+MoodEntryEntity (table: mood_entries)
+  - Unique index: date (one mood per day)
+AchievementEntity (table: achievements)
+
+DAOs:
+HabitDao:
+  - insert/update/delete
+  - getAllActiveHabits(): Flow<List<HabitEntity>>
+  - getHabitsByFrequency(freq): Flow<List<HabitEntity>>
+  - getHabitById(id): Flow<HabitEntity?>
+  - getHabitByName(name): HabitEntity?
+  - updateStreak(id, streak, bestStreak)
+  - getHabitsWithColumnIndex(): List<HabitEntity>
+
+HabitEntryDao:
+  - insert/update
+  - getEntriesForDate(date): Flow<List<HabitEntryEntity>>
+  - getEntriesForHabit(habitId, limit): Flow<List<HabitEntryEntity>>
+  - getEntryForHabitAndDate(habitId, date): HabitEntryEntity?
+  - getUnsyncedEntries(): List<HabitEntryEntity>
+  - markSynced(ids: List<String>)
+  - getCompletionRateForHabit(habitId, fromDate): Float
+  - getXpForDate(date): Int
+  - getXpForDateRange(from, to): List<DayXp>
+  - getPerfectDaysCount(): Int
+  - getCurrentStreak(habitId): Int
+
+MoodEntryDao:
+  - insertOrReplace
+  - getMoodForDate(date): Flow<MoodEntryEntity?>
+  - getMoodsForDateRange(from, to): Flow<List<MoodEntryEntity>>
+
+AchievementDao:
+  - getAllAchievements(): Flow<List<AchievementEntity>>
+  - unlockAchievement(id, timestamp)
+  - getUnlockedCount(): Int
+
+PRE-POPULATE ACHIEVEMENTS:
+On first launch, insert these achievements into DB:
+- "First Step" — complete first ever habit (🎯)
+- "Early Bird" — complete a habit before 8 AM (🌅)
+- "Week Warrior" — 7-day streak (⚡)
+- "Perfect Day" — complete all habits in one day (⭐)
+- "Month Master" — 30-day streak (👑)
+- "Century" — earn 100 total XP (💯)
+- "Level Up" — reach Level 2 (🆙)
+- "Habit Hero" — create 10 habits (🦸)
+- "Consistent" — 3 habits with 7-day streaks simultaneously (🏅)
+- "Perfect Week" — 7 consecutive perfect days (🏆)
+- "Legend" — reach Level 5 (🌟)
+- "Social Streak" — log mood for 7 consecutive days (😊)
+
+GOOGLE SHEETS DTOs:
+SheetValuesResponse, SheetUpdateResponse, BatchUpdateRequest/Response
+SpreadsheetMetadata, SheetMetadata
+
+REPOSITORIES (interfaces + implementations):
+
+HabitRepository:
+  - addHabit(habit): Result<Unit>
+  - updateHabit(habit): Result<Unit>
+  - deleteHabit(id): Result<Unit>
+  - getAllHabits(): Flow<List<Habit>>
+  - getHabitsForToday(): Flow<List<Habit>>
+  - markDone(habitId, date): Result<Unit>
+  - markUndone(habitId, date): Result<Unit>
+
+SyncRepository:
+  - syncFromSheet(): Result<SyncResult>
+  - syncToSheet(): Result<Unit>
+  - initializeSheet(): Result<Unit>
+  - detectNewHabitsFromSheet(): Result<List<String>>
+
+MoodRepository:
+  - saveMood(mood): Result<Unit>
+  - getMoodForToday(): Flow<MoodEntry?>
+  - getMoodHistory(days): Flow<List<MoodEntry>>
+
+StatsRepository:
+  - getUserStats(): Flow<UserStats>
+  - getXpHistory(days): Flow<List<DayXp>>
+  - getCompletionCalendar(month, year): Flow<List<DayCompletion>>
+  - checkAndUnlockAchievements(): List<Achievement>
+
+DATE UTILITY CLASS (core/utils/DateUtils.kt):
+  - getTodayString(): String  → "06 April 2026"
+  - getWeekNumber(date): String  → "14th"
+  - getDayOfWeek(date): String  → "monday"
+  - getMonth(date): String  → "april"
+  - getYear(date): Int
+  - parseDate(str): LocalDate
+  - getOrdinal(n): String  → "1st", "2nd", "3rd", "14th"
+  - getGreeting(): String  → "Good Morning"/"Good Afternoon"/"Good Evening"
+
+EXPECTED OUTPUT:
+- Room DB compiles with all entities and DAOs
+- All repositories implemented with proper error handling using Result<>
+- DateUtils correctly formats all date strings matching Google Sheet format
+- Achievements pre-populated on first launch
+- Unit tests for DateUtils pass
+```
+
+---
+
+## PHASE 4 — Google Sheets Authentication & Sync Engine
+
+```
+Build the Google Sheets authentication, API service, and bidirectional 
+sync engine for HabitFlow.
+
+GOOGLE SIGN-IN INTEGRATION:
+1. Add Google Sign-In dependency (credentials manager API, modern approach)
+2. Configure OAuth2 with scopes:
+   - https://www.googleapis.com/auth/spreadsheets
+   - https://www.googleapis.com/auth/drive.file
+3. Silent sign-in on app launch
+4. Token refresh: implement getValidToken() that checks expiry and refreshes
+5. Store credentials securely via AccountManager
+
+SHEETS API SERVICE (Retrofit):
+Base URL: https://sheets.googleapis.com/
+
+interface SheetsApiService {
+    @GET("v4/spreadsheets/{id}")
+    suspend fun getSpreadsheet(@Path("id") id: String, @Header("Authorization") token: String): SpreadsheetResponse
+
+    @GET("v4/spreadsheets/{id}/values/{range}")
+    suspend fun getValues(@Path("id") id: String, @Path("range") range: String, @Header("Authorization") token: String): ValuesResponse
+
+    @PUT("v4/spreadsheets/{id}/values/{range}")
+    suspend fun updateValues(@Path("id") id: String, @Path("range") range: String, @Query("valueInputOption") opt: String = "USER_ENTERED", @Header("Authorization") token: String, @Body body: ValuesRequest): UpdateResponse
+
+    @POST("v4/spreadsheets/{id}/values/{range}:append")
+    suspend fun appendValues(...): UpdateResponse
+
+    @POST("v4/spreadsheets/{id}:batchUpdate")
+    suspend fun batchUpdate(@Path("id") id: String, @Header("Authorization") token: String, @Body body: BatchUpdateRequest): BatchUpdateResponse
+}
+
+SHEET INITIALIZATION (run once when sheet first connected):
+1. Fetch spreadsheet metadata
+2. Check if "Daily", "Weekly", "Monthly", "Quarterly", "Yearly" sheets exist
+3. For any missing sheet: create via batchUpdate (addSheet request)
+4. For each sheet: write header row if empty:
+   [Year, Month, Week, Day, Date, XP Earned, ...habitColumns]
+5. Apply formatting via batchUpdate:
+   - Row 1: Bold, background #7C6FCD (purple), white text
+   - Freeze row 1
+   - All habit columns: apply BOOLEAN checkbox data validation
+   - Column widths: A-F fixed at 80px, G onwards at 120px
+
+SYNC ARCHITECTURE:
+
+SyncWorker extends CoroutineWorker:
+
+override suspend fun doWork(): Result {
+    return try {
+        val token = getValidToken() ?: return Result.failure()
+        
+        // Phase A: Structure sync (sheet → app, detect new habits)
+        syncHabitStructure(token)
+        
+        // Phase B: Today's data sync (sheet → app)
+        syncTodayFromSheet(token)
+        
+        // Phase C: Push pending local changes (app → sheet)
+        pushUnsyncedEntries(token)
+        
+        // Phase D: Update XP in sheet
+        updateXpInSheet(token)
+        
+        // Update last sync timestamp
+        preferencesRepo.setLastSyncTime(System.currentTimeMillis())
+        
+        Result.success()
+    } catch (e: HttpException) {
+        if (e.code() == 401) refreshTokenAndRetry()
+        if (runAttemptCount < 3) Result.retry() else Result.failure()
+    } catch (e: IOException) {
+        Result.retry()  // network error, retry
+    }
+}
+
+SYNC HABIT STRUCTURE (Sheet → App):
+1. For each sheet tab (Daily/Weekly/Monthly/Quarterly/Yearly):
+   a. Fetch row 1 (header row)
+   b. Parse columns G onwards as habit names
+   c. For each new column header NOT in Room DB:
+      - Create Habit entity with defaults
+      - Insert to Room DB
+      - Show notification: "New habit synced from Sheet"
+   d. For each DB habit NOT in sheet:
+      - If habit was just added locally: push new column to sheet
+      - If deleted from sheet: mark habit inactive
+
+SYNC TODAY FROM SHEET:
+1. Get today's date string
+2. Fetch column E (Date) of Daily sheet to find today's row number
+3. If found:
+   - Read full row data
+   - Update HabitEntry completion states in Room DB (sheet wins on conflict)
+4. If not found:
+   - Create today's row in sheet (see Phase 5 for row format)
+
+PUSH UNSYNCED ENTRIES:
+1. Query all HabitEntry where isSynced = false
+2. Find row number for each unique date in the sheet
+3. Build batch values update:
+   {
+     valueRanges: [
+       { range: "Daily!G5", values: [[true]] },
+       { range: "Daily!H5", values: [[false]] }
+     ]
+   }
+4. Execute single batchUpdate API call
+5. Mark entries as synced in DB on success
+6. On failure: increment syncAttempts, keep in queue
+
+UPDATE XP IN SHEET:
+After any completion change:
+1. Calculate today's total XP (sum of xpValue for completed habits)
+2. Write to column F of today's row
+
+WORK SCHEDULING:
+- Periodic sync: every 15 min, requires network
+- On mark done: immediate OneTimeWork, expedited
+- On add habit: immediate OneTimeWork
+- On network reconnect: OneTimeWork via NetworkCallback
+
+SYNC STATUS SEALED CLASS:
+sealed class SyncStatus {
+    object Synced : SyncStatus()
+    object Syncing : SyncStatus()
+    data class Error(val message: String) : SyncStatus()
+    object Offline : SyncStatus()
+    data class LastSynced(val timestamp: Long) : SyncStatus()
+}
+
+OFFLINE QUEUE:
+- All mutations go to Room DB first (offline-first)
+- isSynced = false for all pending changes
+- WorkManager retries with backoff when network available
+- Show "Offline" badge in UI when no connectivity
+
+EXPECTED OUTPUT:
+- Google Sign-In works
+- Sheet initializes with 5 tabs + headers + formatting on first connection
+- Periodic sync runs every 15 minutes
+- Adding habit in sheet → appears in app on next sync
+- Marking habit done → TRUE written to correct sheet cell
+- Offline mode works — queues changes and retries
+- Token refresh works silently
+```
+
+---
+
+## PHASE 5 — Home Screen (Today's Dashboard)
+
+```
+Build the Home screen for HabitFlow — the main daily dashboard that 
+users see first. Replicate the Habitly home screen visual style precisely.
+
+HOME SCREEN LAYOUT:
+Full scroll view with these sections from top to bottom:
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 1 — TOP APP BAR (not scrollable, fixed):
+- Left: Avatar circle (selected avatar emoji, 40dp, Primary Light bg)
+  + Greeting text stack:
+    "Good Morning 🌤️"  (12sp, Secondary text)
+    "Alex!"  (20sp Bold, Primary text)
+- Right: Bell icon (notification button) with red dot if unread
+  + small calendar icon showing today's date number
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 2 — MOOD CHECK-IN CARD:
+(shown only if mood not logged today)
+- Rounded card (16dp), gradient background: Primary Light → white
+- Left: "How are you feeling today?" (14sp)
+- Right: 5 mood emoji buttons in a row: 😞 😕 😐 😊 🤩
+- Tapping emoji → logs mood + card animates out (slide up + fade)
+- After logging: replaced by small "Mood logged ✓" chip in green
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 3 — TODAY'S SUMMARY CARD:
+Large hero card, full width, Primary gradient background (purple tones)
+White text throughout.
+Layout:
+  Row 1: "Today's Progress" (12sp overline)
+  Row 2: [Circular progress ring — large, centered]
+          Center text: "X/Y" (24sp Bold) + "Done" (12sp)
+          Ring: white stroke, filled arc for completion %
+  Row 3: 3 stat chips in a row (rounded pills, white 20% opacity bg):
+    🔥 [streak] day streak | ⭐ [xp] XP today | 🎯 [%] rate
+  
+Circular progress ring: 
+  - 120dp diameter
+  - Track: white 20% opacity
+  - Progress: white 100% — animates on load (draw sweep)
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 4 — DATE STRIP:
+Horizontal scrollable week strip showing Mon–Sun.
+Each day: 
+  - Day letter (M T W T F S S) — 11sp Medium
+  - Date number — 14sp Bold
+  - Dot below if habits were completed
+  - Selected day (today): filled Primary circle background, white text
+  - Past days with completions: Secondary (green) dot
+  - Future days: muted colors
+Selecting a past day shows that day's completion state (read-only).
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 5 — HABIT LIST:
+Header: "Today's Habits" (16sp SemiBold) + "X remaining" badge (red pill)
+
+Filter chips row (horizontal scroll):
+  [All] [Health] [Fitness] [Mind] [Water] [Sleep]
+  Active chip: filled Primary, others: outlined
+
+Habits displayed as cards in LazyColumn:
+
+HABIT CARD DESIGN (uncompleted):
+- 16dp corner radius, white surface, 12dp shadow
+- Left: colored emoji container (48x48dp, category color at 15% opacity, 12dp radius)
+          emoji centered inside
+- Center:
+    Habit name (16sp SemiBold, Text Primary)
+    Category tag (11sp, category color)
+    Streak pill: "🔥 5 day streak" (only if streak > 0)
+- Right: 
+    XP badge: "+2 XP" (12sp, Primary color, Primary Light bg, pill shape)
+    Checkbox: 28dp, rounded square, border = category color
+    (checkbox is empty/unchecked)
+
+HABIT CARD DESIGN (completed):
+- Background: category color at 8% opacity
+- Left emoji container: category color at 30% opacity
+- Name: strikethrough, Text Secondary color
+- Checkbox: filled with category color + white checkmark
+- "+X XP" flies up and fades (animation) when checked
+
+MARK DONE ANIMATION SEQUENCE:
+1. User taps checkbox
+2. Haptic feedback (light)
+3. Checkbox: spring scale up 1.2x → draw checkmark (200ms)
+4. "+X XP" text animates up from checkbox position, fades out
+5. Card: background animates to category color 8% opacity (300ms)
+6. XP bar in summary card animates to new value
+7. Circular ring re-animates to new percentage
+
+SWIPE TO COMPLETE:
+- Swipe right on habit card → marks complete (same as checkbox tap)
+- Swipe reveals green background with checkmark icon during swipe
+- Swipe left → shows red "Skip" background (marks as intentionally skipped today)
+
+EMPTY STATE (no habits yet):
+- Centered illustration (Lottie — person planting a seed)
+- "No habits yet!"  (20sp Bold)
+- "Start building your routine" (14sp, Secondary text)
+- [+ Add Your First Habit] button (Primary)
+
+ONE-TIME TASKS SECTION:
+Below habits list, separate section:
+"One-Time Tasks" header (16sp SemiBold)
+Same card design but with a calendar icon instead of streak
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 6 — SYNC STATUS BAR:
+Thin bar at very bottom above bottom nav:
+🟢 "Synced · 2 min ago" | 🟡 "Syncing..." | 🔴 "Tap to retry" | ⚪ "Offline"
+
+TODAY'S ROW AUTO-CREATION:
+On each new day (checked at app launch and midnight via WorkManager):
+1. Format today's row: [2026, april, 14th, monday, 06 April 2026, 0, FALSE×N]
+2. Append row to Daily sheet
+3. Create HabitEntry records for all active daily habits (isCompleted=false)
+4. For Weekly/Monthly/Quarterly/Yearly: check if today matches schedule
+
+PULL TO REFRESH:
+- Swipe down → trigger syncFromSheet()
+- Show refresh indicator in Primary color
+- On complete: "Last synced just now" updates
+
+VIEWMODEL (HomeViewModel):
+- todayHabits: StateFlow<List<HabitWithCompletion>>
+- selectedDate: StateFlow<LocalDate>
+- summaryStats: StateFlow<TodaySummary>
+- moodForToday: StateFlow<MoodEntry?>
+- syncStatus: StateFlow<SyncStatus>
+- onHabitChecked(habitId, isCompleted)
+- onMoodSelected(mood)
+- onDateSelected(date)
+- onRefresh()
+
+EXPECTED OUTPUT:
+- Home screen renders all sections correctly
+- Mood check-in appears and disappears after logging
+- Circular progress ring animates correctly
+- Week date strip scrolls and date selection works
+- Habit cards render with correct colors per category
+- Checkbox tap triggers animation + XP update + DB update
+- Swipe to complete works
+- Empty state shows correctly
+- Sync status bar reflects real sync state
+- Today's row created in Sheet on new day
+```
+
+---
+
+## PHASE 6 — Habits Management Screen (Add, Edit, Delete)
+
+```
+Build the complete Habits screen for managing all habits in HabitFlow,
+following Habitly's clean card-based list design.
+
+HABITS SCREEN LAYOUT:
+
+TOP APP BAR:
+- Title: "My Habits" (20sp Bold)
+- Right: Search icon + sort icon
+
+SEARCH BAR (expands on icon tap):
+- Full width, animated expand from icon
+- Filters habit list in real time as user types
+
+TAB ROW (sticky below app bar):
+Scrollable tabs: All | Daily | Weekly | Monthly | Quarterly | Yearly
+- Tab indicator: Primary color underline (animated slide)
+- Tab text: 14sp Medium
+
+HABIT LIST (LazyColumn per tab):
+Group habits by category with section headers.
+
+Section header: "💪 Fitness" (14sp SemiBold, Text Secondary)
+
+HABIT MANAGEMENT CARD:
+- 16dp corners, white surface, subtle shadow
+- Left: colored emoji circle (48dp)
+- Center:
+    Habit name (16sp SemiBold)
+    Frequency + schedule text (12sp, Secondary): 
+      "Daily" / "Weekly · Mon, Wed, Fri" / "Monthly · 1st"
+    Current streak if > 0: "🔥 12 days"
+- Right:
+    Vertical 3-dot menu (⋮) → shows Edit / Delete options
+    Active/inactive toggle switch (small, right of dots)
+
+FLOATING ACTION BUTTON:
+- Extended FAB: [+ Add Habit] in Primary color
+- Shrinks to icon-only when list scrolls down
+- Morphs to bottom sheet on tap
+
+ADD HABIT BOTTOM SHEET:
+(Modal bottom sheet, 90% screen height, draggable)
+
+Sheet handle at top (short gray bar)
+Title: "Create New Habit" (20sp Bold, 24dp top padding)
+
+STEP-BY-STEP FORM (animated step transitions):
+
+Step 1 — Basic Info:
+━━━━━━━━━━━━━━
+"What habit do you want to build?"
+
+- Habit Name input (large text field, 56dp)
+- Description input (optional, 40dp, smaller)
+- Character counter: "0/50"
+
+Quick-add templates (horizontal scroll chips):
+  🌅 Wake Early | 💧 Drink Water | 🏃 Exercise | 📖 Read 
+  🧘 Meditate | 😴 Sleep Early | 🥗 Healthy Meal | 💊 Take Vitamins
+  Tapping a template pre-fills name + selects emoji + category
+
+Step 2 — Category & Icon:
+━━━━━━━━━━━━━━
+"Choose a category"
+
+Category grid (4 columns, 2 rows):
+  [💚 Health] [🧡 Fitness] [💜 Mind] [💙 Water]
+  [💙 Sleep] [🧡 Food] [💗 Social] [🩵 Learning]
+  Each: rounded card with emoji + label
+  Selected: filled with category color, white text + checkmark
+
+"Choose an emoji icon"
+Emoji picker grid (5 cols × 4 rows, scrollable):
+  💧🏃📖🧘💊🥗🌅😴💪🎯✍️🧠💤🚿🛁❄️
+  🍎🏋️🚴🎵📝🌿🧹💡🎨🏊🦷🫁💓🌱🦶🤸
+
+Step 3 — Frequency & Schedule:
+━━━━━━━━━━━━━━
+"How often?"
+
+Frequency selector (large pill buttons, full width):
+  [Daily] [Weekly] [Monthly] [Quarterly] [Yearly]
+
+If DAILY: no extra options
+
+If WEEKLY: 
+  "Which days?"
+  Days row: [M] [T] [W] [T] [F] [S] [S] (toggle pills)
+  Multi-select, at least 1 required
+  "X times per week" counter updates
+
+If MONTHLY:
+  "Which day of the month?"
+  Number picker: 1st–31st
+
+If QUARTERLY / YEARLY:
+  Date picker for specific date
+
+One-Time Task toggle:
+  "This is a one-time task (not recurring)"
+  If ON: hides frequency options, shows date picker for task date
+
+Step 4 — Motivation:
+━━━━━━━━━━━━━━
+"Personalize your habit"
+
+Color picker: 8 swatches in a row (40dp circles)
+Preview card: shows live preview of how the habit card will look
+
+XP Value: 
+  Segmented control: [1 XP] [2 XP] [3 XP] [4 XP] [5 XP]
+  "Higher XP = more challenging habit"
+  Active = Primary filled, others = outlined
+
+"Why do you want to build this habit?"
+  Motivational note input (optional, 80dp multiline)
+  Placeholder: "e.g. To feel more energetic every day"
+
+Step 5 — Reminder:
+━━━━━━━━━━━━━━
+"Set a reminder (optional)"
+
+Toggle: "Remind me"
+When ON shows:
+  Time picker (scrollable drum or clock picker)
+  "Repeat: Every [frequency] day" (auto from step 3)
+
+SAVE BUTTON:
+- Full width, Primary, 56dp, "Create Habit →" label
+- Loading spinner while saving
+- Disabled if name is empty
+- On success: sheet closes, habit appears in list, 
+  success snackbar: "Habit created! ✓ Syncing to Sheet..."
+- On error: inline error message, retry option
+
+PROGRESS BAR (top of sheet):
+Step dots: 1 ● 2 ● 3 ● 4 ● 5 (filled = completed, current = larger)
+"Back" button left, "Next" button right (or Save on last step)
+
+EDIT HABIT SHEET:
+Same as Add sheet but:
+- Title: "Edit Habit"
+- Pre-fills all fields
+- Save button: "Save Changes"
+- Extra option at bottom: "Archive Habit" (moves to inactive without deleting)
+
+DELETE HABIT:
+Confirmation bottom sheet (half-height):
+- ⚠️ icon
+- "Delete '[Habit Name]'?"
+- "This will remove the habit but preserve your Google Sheet history"
+- [Cancel] outlined button
+- [Delete] red filled button
+- Does NOT delete sheet column (preserve history)
+
+VIEWMODEL (HabitsViewModel):
+- habits: StateFlow<Map<HabitFrequency, List<Habit>>>
+- selectedTab: StateFlow<HabitFrequency>
+- searchQuery: StateFlow<String>
+- addHabitState: StateFlow<AddHabitUiState>
+- addHabit(params): validates + saves + syncs to sheet
+- editHabit(id, params)
+- deleteHabit(id)
+- archiveHabit(id)
+- searchHabits(query)
+
+EXPECTED OUTPUT:
+- Habits screen shows all habits grouped by frequency tab
+- Search filters in real time
+- Add habit multi-step sheet works with all 5 steps
+- Quick-add templates pre-fill correctly
+- Emoji picker and color picker work
+- New habit appears immediately in list after saving
+- New column added to correct Google Sheet tab
+- Edit and delete work correctly
+- Empty state per tab shows correctly
+```
+
+---
+
+## PHASE 7 — Mood Tracker Feature
+
+```
+Build the complete mood tracking feature for HabitFlow, inspired by 
+Habitly's mood module with calendar view and mood journal.
+
+MOOD ENTRY (integrated in Home Screen from Phase 5):
+The mood card was already built — now build the full mood detail flow.
+
+DAILY MOOD FLOW:
+When user taps a mood emoji on the home card:
+
+1. Mood Selection Sheet (slides up):
+   - Large mood emojis in a row (80dp each): 😞 😕 😐 😊 🤩
+   - Selected emoji: scale up 1.3x + label below: "Amazing" in mood color
+   - Slider alternative: horizontal slider connecting the 5 moods
+   
+2. Optional Note:
+   - "Add a note (optional)" 
+   - Multiline input, 120dp height
+   - Placeholder: "What's on your mind today?"
+   - Character count: "0/200"
+   
+3. Activity Tags (horizontal scroll chips, multi-select):
+   [💼 Work] [🏃 Exercise] [👨‍👩‍👧 Family] [❤️ Love] [😴 Sleep] 
+   [🎮 Entertainment] [🤝 Social] [📖 Learning] [🍕 Food] [🌿 Nature]
+   
+4. [Save Mood] button → logs mood + shows celebration if Amazing
+
+MOOD HISTORY / JOURNAL SCREEN (navigate from Profile or dedicated tab):
+Full screen: "Mood Journal"
+
+CALENDAR VIEW (top half):
+- Month calendar grid (Mon–Sun headers)
+- Each past day shows small mood emoji in the date cell
+- Days without mood logged: empty circle
+- Today: outlined circle
+- Tap on past day → shows mood detail bottom sheet for that day
+
+MOOD DETAIL BOTTOM SHEET:
+- Large emoji + mood label + color background tint
+- Date and time logged
+- Note text (if any)
+- Activity tags (chips)
+- [Edit] button
+
+MOOD CHART (bottom half):
+- 7-day line chart showing mood scores (1–5)
+- X-axis: last 7 days abbreviated (Mon, Tue...)
+- Y-axis: emoji labels (😞 to 🤩)
+- Line: smooth curve, Primary color, gradient fill below
+- Dots at data points: filled circles in mood colors
+
+MOOD INSIGHTS SECTION (below chart):
+Cards showing:
+- "Most common mood this week: 😊 Good"  
+- "Best mood day: Monday"
+- "Mood streak: 5 days logged in a row"
+- "Correlation: You feel better on days you exercise 🏃"
+  (computed if fitness habits AND good/amazing mood coincide)
+
+MONTHLY MOOD SUMMARY:
+- Donut chart: % distribution of each mood for the month
+- Colors match mood colors
+- Center: "😊" most common mood emoji
+- Legend below: "Good 40% | Amazing 25% | Okay 20% | Bad 10% | Awful 5%"
+
+MOOD ROOM DB INTEGRATION:
+MoodEntryEntity already defined in Phase 3.
+MoodRepository.saveMood() writes to:
+1. Room DB immediately
+2. (Optional) A separate "Mood" sheet tab in Google Sheets
+   - Columns: Date | Day | Month | Year | Mood | Score | Note | Tags
+
+MOOD NOTIFICATION:
+If no mood logged by 9 PM:
+"How was your day? 🌙 Don't forget to log your mood!"
+Tap → opens mood selection directly
+
+EXPECTED OUTPUT:
+- Mood selection appears in home card
+- Tapping emoji opens mood sheet with note + activity tags
+- Mood saved to Room DB
+- Calendar shows past moods as emojis in cells
+- 7-day mood chart renders correctly
+- Mood insights are computed and displayed
+- Mood notification fires at 9 PM if not logged
+```
+
+---
+
+## PHASE 8 — Progress Screen (Reports, Stats & Charts)
+
+```
+Build the complete Progress screen for HabitFlow with reports, 
+detailed statistics, and charts — modeled on Habitly's reports section.
+
+PROGRESS SCREEN LAYOUT:
+Fixed header + scrollable body.
+
+TOP APP BAR: "Progress" (20sp Bold) + date range filter (chip)
+Date Range Chips: [Week] [Month] [3 Months] (toggle, selected = Primary filled)
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 1 — OVERVIEW CARDS (horizontal scroll, 3 cards):
+
+Card A — Total Completions:
+  Large number (32sp Bold, Primary)
+  "Habits Completed"  (12sp)
+  ↑ vs last period arrow + % change (green/red)
+
+Card B — Completion Rate:
+  Donut ring chart (100dp): % filled
+  "X% Rate"  (16sp Bold center)
+  "This week" label
+
+Card C — Best Streak:
+  🔥 icon + "X days" (32sp Bold, Accent orange)
+  "Personal Best"
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 2 — COMPLETION HEATMAP:
+"Activity" header
+
+GitHub-style contribution heatmap:
+- 12 weeks × 7 days grid of small squares (10dp each, 2dp gap)
+- Color intensity based on completion %:
+  0%: #F2F0FA (very light)
+  1-25%: Primary at 25% opacity
+  26-50%: Primary at 50% opacity
+  51-75%: Primary at 75% opacity
+  76-100%: Primary full
+  Perfect day: Gold (#FFD600)
+- Week labels: Mon Wed Fri on left
+- Month labels above: Jan Feb Mar...
+- Tap on a day → tooltip: "6 Apr · 4/5 habits · 8 XP"
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 3 — XP & LEVEL:
+"XP Progress" header
+
+Level banner card (Primary gradient, white text):
+  Left: Level badge circle (gold border, level number)
+         Level name below: "Dedicated"
+  Center: XP bar (white track, gold fill, animated)
+           "342 / 500 XP"
+           "158 XP to Level 4"
+  Right: Up arrow if leveled up recently
+
+XP Bar Chart (weekly):
+  Vico library bar chart
+  X: Mon Tue Wed Thu Fri Sat Sun
+  Y: XP earned
+  Bars: Primary color, rounded tops
+  Today's bar: slightly taller with gold outline
+  Show value label on top of each bar
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 4 — HABIT PERFORMANCE:
+"Habit Performance" header + sort icon
+
+For each habit (expandable cards):
+  Header row (tap to expand):
+    - Emoji + habit name
+    - Completion % badge (color: green>70%, yellow 40-70%, red<40%)
+    - Chevron expand arrow
+
+  Expanded content:
+    - Mini 7-day completion chart (colored dots: filled=done, empty=missed)
+    - "Current streak: X days"
+    - "Best streak: X days"
+    - "Total completions: X"
+    - "Started: 15 Jan 2026"
+    - Horizontal progress bar (completion rate, category color fill)
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 5 — MOOD & HABIT CORRELATION:
+"Mood Insights" header
+
+Combined chart:
+  Line: mood score (1-5) over last 7 days (right Y-axis)
+  Bars: habit completion count (left Y-axis)
+  X: days of week
+  Colors: mood = Secondary color, bars = Primary
+  
+Insight text below:
+  Auto-generated: "You complete more habits on days you feel 😊 Good or better"
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 6 — CATEGORY BREAKDOWN:
+Donut chart showing habits by category completion %
+Legend: each category color + name + % of total completions this period
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 7 — PERFECT DAYS:
+"Perfect Days" header
+Number: "8 perfect days this month" (large, gold color)
+Mini calendar: each perfect day shown as a gold star
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+CHARTS IMPLEMENTATION:
+Use Vico (compose-vico) for all charts:
+- Bar chart: ColumnChart
+- Line chart: LineChart  
+- Heatmap: Custom Compose Canvas drawing
+- Donut chart: Custom Canvas with Animatable
+
+All charts:
+- Animate in on first composition (each bar/segment draws from 0)
+- Touch/tap shows tooltip overlay
+- Empty state: dashed border placeholder with "No data yet"
+
+REPORT EXPORT:
+"Export Report" button at bottom:
+- Generates a summary text
+- Share via Android share sheet
+- Or open associated Google Sheet directly
+
+VIEWMODEL (ProgressViewModel):
+- selectedRange: StateFlow<DateRange>  
+- overviewStats: StateFlow<OverviewStats>
+- heatmapData: StateFlow<List<DayCompletion>>
+- xpHistory: StateFlow<List<DayXp>>
+- habitPerformance: StateFlow<List<HabitStats>>
+- moodCorrelation: StateFlow<MoodCorrelationData>
+
+EXPECTED OUTPUT:
+- All 7 sections render on Progress screen
+- Heatmap draws correctly for last 12 weeks
+- XP bar chart animates on load
+- Habit performance cards expand/collapse
+- Date range filter changes all data
+- Charts are interactive (tap shows tooltip)
+- Empty states show when no data
+```
+
+---
+
+## PHASE 9 — Gamification: XP, Levels, Achievements & Badges
+
+```
+Build the complete gamification system for HabitFlow — XP engine, 
+level system, achievements, and the dedicated Achievement screen.
+Model this on Habitly's gamification and tier badges.
+
+XP ENGINE (domain/usecase/XpEngine.kt):
+
+XP EARNING RULES:
+Base XP:
+  - Each habit has xpValue: 1-5 (set when creating)
+  - Completing habit = earn that habit's xpValue
+
+Bonus XP:
+  - Streak bonus: +10% per consecutive day (max +50%)
+    Formula: baseXp × min(1.5, 1.0 + streak × 0.1)
+  - Perfect day bonus: complete ALL habits = +5 flat XP
+  - Perfect week bonus (7 consecutive perfect days) = +25 XP
+  - Early completion (before 10 AM) = +1 XP per habit
+  - Mood bonus: log mood = +2 XP per day
+
+XP DEDUCTIONS:
+  - None (never deduct XP — only positive motivation)
+  - Missed habits: streak resets to 0 but no XP lost
+
+LEVEL SYSTEM:
+Level 1:     0 – 99 XP    "Beginner"          🌱
+Level 2:   100 – 249 XP   "Consistent"        🌿
+Level 3:   250 – 499 XP   "Dedicated"         🌳
+Level 4:   500 – 999 XP   "Disciplined"       💪
+Level 5:  1000 – 1999 XP  "Master"            🏅
+Level 6:  2000 – 3999 XP  "Elite"             👑
+Level 7:  4000 – 7999 XP  "Champion"          🏆
+Level 8:  8000+ XP        "Legend"            🌟
+
+Each level has:
+  - Badge color: 
+    L1: Gray | L2: Green | L3: Blue | L4: Purple | L5: Gold
+    L6: Orange | L7: Red | L8: Rainbow gradient
+  - Unlock message shown on level-up
+
+LEVEL UP EVENT:
+When XP crosses a level threshold:
+1. Update currentLevel in DataStore
+2. Show level-up full-screen overlay:
+   - Confetti particle animation (Lottie)
+   - Large badge appears (scale-in animation)
+   - "Level Up! 🎉" title
+   - "You are now [Level Name]!" subtitle
+   - 3-second countdown, then auto-dismiss
+3. Send "Level Up" achievement notification
+4. Write new level to a "Stats" sheet tab in Google Sheets
+
+ACHIEVEMENTS SCREEN:
+
+Navigate from Profile screen.
+Title: "Achievements" (20sp Bold)
+Stats bar: "X / 12 Unlocked · X Total XP Earned"
+
+Achievement categories (tab filter):
+  [All] [Streaks] [Completion] [XP] [Special]
+
+ACHIEVEMENT CARD (locked):
+  - Dark border (2dp), 16dp corners
+  - Icon area (56dp circle): blurred/grayscale emoji
+  - Name (16sp SemiBold): slightly faded
+  - Description (12sp, Secondary): what's needed
+  - Progress bar below: e.g. "3/7 days" with % fill
+  - "Locked" badge: gray pill top-right
+
+ACHIEVEMENT CARD (unlocked):
+  - Category color background (10% opacity)
+  - Category color border
+  - Emoji full color + glow effect
+  - Name bold, full opacity
+  - "Unlocked · 15 Jan 2026" green badge top-right
+  - Soft shimmer animation on unlocked cards
+
+ACHIEVEMENT LIST (all 12 defined in Phase 3 + more):
+
+STREAK ACHIEVEMENTS:
+  "First Step"       — Complete 1 habit ever          🎯  (instant)
+  "Week Warrior"     — 7-day streak any habit          ⚡  (7/7)
+  "Month Master"     — 30-day streak any habit         👑  (30/30)
+  "Iron Will"        — 60-day streak any habit         🔩  (60/60)
+
+COMPLETION ACHIEVEMENTS:
+  "Perfect Day"      — All habits done in 1 day        ⭐  
+  "Perfect Week"     — 7 consecutive perfect days      🏆
+  "Habit Collector"  — Create 5 habits                 📦
+  "Habit Hero"       — Create 10 habits                🦸
+
+XP ACHIEVEMENTS:
+  "Century"          — Earn 100 total XP               💯
+  "Level Up"         — Reach Level 2                   🆙
+  "Gold Standard"    — Reach Level 5                   🥇
+  "Legend Status"    — Reach Level 8                   🌟
+
+MOOD ACHIEVEMENTS:
+  "Mood Tracker"     — Log mood 7 days in a row        😊
+  "Self Aware"       — Log mood 30 days in a row       🧘
+
+SPECIAL ACHIEVEMENTS:
+  "Early Bird"       — Complete habit before 7 AM      🌅
+  "Night Owl"        — Complete habit after 10 PM      🦉
+  "Weekend Warrior"  — Perfect Sat + Sun               🏄
+
+ACHIEVEMENT UNLOCK FLOW:
+When achievement is unlocked mid-session:
+1. Toast-style notification slides in from top:
+   "[emoji] Achievement Unlocked: [Name]"
+   Primary Light background, Primary border
+   Tap to view, auto-dismisses in 4 seconds
+2. Achievement card in screen animates from locked → unlocked state
+3. +X XP notification (each achievement grants 10 XP bonus)
+
+STREAK TRACKING:
+  Streak logic (run daily via WorkManager midnight task):
+  - Check if yesterday had ≥ 1 habit completed
+  - If yes: increment streak by 1
+  - If no: reset streak to 0
+  - Always calculate from Google Sheet data (source of truth)
+  - Update Room DB and DataStore
+
+STREAK RISK NOTIFICATION:
+  If 8 PM and no habit completed today:
+  "🔥 Your X-day streak is at risk! Complete a habit now."
+
+EXPECTED OUTPUT:
+- XP calculation with all bonuses works correctly
+- Level up triggers overlay animation with confetti
+- Achievements screen shows all achievements with correct locked/unlocked states
+- Progress bars on locked achievements show current progress
+- Achievement unlock toast slides in during session
+- Streak calculation is accurate
+- Streak risk notification fires at 8 PM if needed
+```
+
+---
+
+## PHASE 10 — Profile Screen & Settings
+
+```
+Build the Profile screen and complete Settings flow for HabitFlow,
+modeled on Habitly's profile and settings sections.
+
+PROFILE SCREEN LAYOUT:
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 1 — PROFILE HERO:
+Card with gradient (Primary → Primary Dark), white text, 200dp height.
+  Left: Avatar circle (80dp, white border, 3dp)
+         Avatar emoji (48sp) or user photo
+         Tap to change avatar
+  Right of avatar:
+    User name (24sp Bold, white)
+    Email (12sp, white 70%)
+    Member since (12sp, white 50%): "Since January 2026"
+  
+  Below avatar row:
+    3 stat chips (white 20% bg, rounded):
+      🏅 Level [N] [LevelName] | 🔥 [N] Day Streak | ⭐ [N] Total XP
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 2 — LEVEL CARD:
+Shows level progress banner (same design as Phase 8):
+  Level badge + name + XP bar + "X XP to next level"
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 3 — ACHIEVEMENT PREVIEW:
+"Achievements" header + "See All →" button
+Horizontal scroll of last 3 unlocked achievement cards (compact, 80dp circles)
+If none: "Complete habits to unlock achievements!" text
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 4 — QUICK STATS GRID:
+2×2 grid of stat cards (equal size):
+  [Total Habits] [Days Tracked] [Perfect Days] [Longest Streak]
+  Each: large number (24sp Bold, Primary) + label (12sp, Secondary)
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION 5 — SETTINGS SECTIONS:
+
+Each section: grouped card (white, 16dp corners)
+
+GROUP A — PREFERENCES:
+  → Notifications        (bell icon) — toggle + settings
+  → Daily Reminder Time  (clock icon) — "08:00 AM"
+  → App Theme            (palette icon) — Light / Dark / System
+  → Theme Style          (brush icon) — Modern / Neobrutalism
+  → Language             (globe icon) — "English"
+
+GROUP B — DATA & SYNC:
+  → Google Account       (person icon) — "[email]" + disconnect option
+  → Google Sheet         (table icon) — sheet name + change button
+  → Sync Frequency       (sync icon) — "Every 15 minutes" picker
+  → Sync Now             (refresh icon) — manual sync trigger
+  → Last Synced          (info icon) — "2 minutes ago"
+
+GROUP C — SUBSCRIPTION (Habitly-style premium section):
+  Card with gradient background: "HabitFlow Pro 🌟"
+  - "Unlock unlimited habits, advanced reports & more"
+  - [View Plans] button
+  → Current Plan: "Free" / "Pro Monthly" / "Pro Yearly"
+  → Billing & Subscriptions (if Pro)
+
+GROUP D — ACCOUNT & SECURITY:
+  → Edit Profile         (edit icon)
+  → Change Password      (lock icon)
+  → Privacy Settings     (shield icon)
+  → Delete Account       (trash icon, red tint)
+
+GROUP E — SUPPORT:
+  → Help Center          (help icon)
+  → Send Feedback        (message icon)
+  → Rate the App         (star icon)
+  → About HabitFlow      (info icon)
+
+SETTINGS ITEM DESIGN:
+  Each row (56dp height):
+  [Icon in 40dp colored circle] [Label] [Right: value or arrow or toggle]
+  Divider between items within a group (0.5dp, Border color)
+  Tap ripple feedback
+
+NOTIFICATION SETTINGS SCREEN (navigate on tap):
+  "Reminders" title
+  - Daily reminder: toggle + time picker
+  - Evening nudge: "If habits incomplete at [time]" toggle + time
+  - Streak risk alert: toggle
+  - Achievement alerts: toggle
+  - Mood reminder: toggle + time
+  - Weekly summary: toggle + day picker (Sundays)
+  
+  Each notification type previewed:
+  Show what the notification looks like in a rounded card preview
+
+THEME SETTINGS:
+  Visual preview cards showing light/dark/neobrutalism appearance
+  Tap to switch live (no restart needed)
+  Store preference in DataStore → HabitFlowTheme picks it up
+
+AVATAR EDIT SHEET:
+  Grid of 16 avatar options (emoji in colored circles):
+  🐻🦊🐼🐨🦁🐯🐸🐧🦄🐺🦝🐰🐱🐶🐭🐮
+  Each colored with different background
+  Selected: Primary border 2dp
+  [Save] button
+
+SUBSCRIPTION SCREEN (premium upsell):
+  Header: gradient card showing Pro features
+  
+  Plan cards:
+  ┌─────────────────┐  ┌─────────────────┐
+  │  Monthly        │  │  Yearly  🔥BEST │
+  │  ₹X/month      │  │  ₹X/year       │
+  │                 │  │  Save 40%       │
+  └─────────────────┘  └─────────────────┘
+  
+  Features comparison list:
+  ✓ Unlimited habits (Free: max 5)
+  ✓ Advanced reports
+  ✓ Habit categories
+  ✓ Priority sync
+  ✓ No ads
+  
+  [Start 7-Day Free Trial] button
+
+ABOUT SCREEN:
+  App logo + "HabitFlow v1.0.0"
+  "Made with ❤️"
+  Links: Privacy Policy | Terms of Service | Open Source Licenses
+
+EXPECTED OUTPUT:
+- Profile screen shows all stats and sections
+- Avatar change works and persists
+- All settings screens navigate correctly
+- Theme toggle switches light/dark/neobrutalism live
+- Notification settings save and affect notification scheduling
+- Google account disconnect prompts confirmation
+- Subscription screen shows plan cards (non-functional for now)
+```
+
+---
+
+## PHASE 11 — Home Screen Widget (Glance API)
+
+```
+Build the home screen widget for HabitFlow using Jetpack Glance 
+(Compose-based widget API) — allows marking habits done without opening app.
+
+WIDGET USING JETPACK GLANCE:
+Use androidx.glance and androidx.glance-appwidget (NOT RemoteViews).
+Glance uses Compose-like syntax and supports direct database access.
+
+WIDGET SIZES:
+Small (2×2): Shows top 3 habits + XP
+Medium (4×2): Shows up to 5 habits + progress ring
+Large (4×3): Shows all daily habits + mood check-in + XP bar
+
+SMALL WIDGET LAYOUT:
+┌─────────────────────────┐
+│ HabitFlow  🔥3  ⭐8XP   │
+│ ─────────────────────── │
+│ ✓ 💧 Drink Water        │
+│ □ 🏃 Exercise           │
+│ □ 📖 Read               │
+│ ─────────────────────── │
+│ [2/5 Done]   [🔄 Sync]  │
+└─────────────────────────┘
+
+MEDIUM WIDGET LAYOUT:
+┌─────────────────────────────────────┐
+│ HabitFlow · Mon 6 Apr    🔥3  ⭐8XP │
+│ ──────────────────────────────────  │
+│ ✓ 💧 Drink Water         +1 XP      │
+│ □ 🏃 Morning Run         +2 XP      │
+│ □ 📖 Read 20 min         +1 XP      │
+│ ✓ 😴 Sleep by 11PM       +1 XP      │
+│ □ 🧘 Meditate            +1 XP      │
+│ ──────────────────────────────────  │
+│ Progress: [████░░░░░░] 2/5  [Sync]  │
+└─────────────────────────────────────┘
+
+LARGE WIDGET LAYOUT:
+Same as medium + mood check-in row:
+│ How are you feeling? 😞 😕 😐 😊 🤩 │
+
+GLANCE WIDGET IMPLEMENTATION:
+
+class HabitFlowWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val habits = HabitDatabase.getInstance(context)
+            .habitDao()
+            .getTodayHabitsSync()
+        val stats = loadTodayStats(context)
+
+        provideContent {
+            HabitWidgetContent(habits, stats, id)
+        }
+    }
+}
+
+@Composable
+fun HabitWidgetContent(habits, stats, glanceId) {
+    GlanceTheme {
+        Column(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .background(Color.White)
+                .cornerRadius(16)
+                .padding(12.dp)
+        ) {
+            WidgetHeader(stats)
+            habits.forEach { habit ->
+                HabitWidgetRow(habit, glanceId)
+            }
+            WidgetProgressBar(stats)
+        }
+    }
+}
+
+@Composable
+fun HabitWidgetRow(habit, glanceId) {
+    Row(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        // Checkbox — this is the key: actionRunCallback instead of activity
+        Box(
+            modifier = GlanceModifier
+                .size(24.dp)
+                .cornerRadius(6)
+                .background(
+                    if (habit.isCompleted) Color(0xFF4CAF82) else Color.White
+                )
+                .border(1.dp, Color(0xFF7C6FCD))
+                .clickable(
+                    actionRunCallback<MarkHabitDoneAction>(
+                        actionParametersOf(
+                            ActionParameters.Key<String>("habitId") to habit.id,
+                            ActionParameters.Key<Boolean>("isCompleted") to !habit.isCompleted,
+                            ActionParameters.Key<Int>("glanceId") to glanceId.hashCode()
+                        )
+                    )
+                )
+        ) {
+            if (habit.isCompleted) {
+                Image(ImageProvider(R.drawable.ic_check_white), "done")
+            }
+        }
+        // Emoji + name
+        Text(habit.iconEmoji + " " + habit.name, 
+             modifier = GlanceModifier.defaultWeight(),
+             style = TextStyle(fontSize = 14.sp))
+        // XP badge
+        Text("+${habit.xpValue} XP",
+             style = TextStyle(color = Color(0xFF7C6FCD), fontSize = 11.sp))
+    }
+}
+
+MARK DONE ACTION (key class — runs WITHOUT opening app):
+class MarkHabitDoneAction : ActionCallback {
+    override suspend fun onAction(context, glanceId, parameters) {
+        val habitId = parameters[ActionParameters.Key<String>("habitId")]!!
+        val isCompleted = parameters[ActionParameters.Key<Boolean>("isCompleted")]!!
+        
+        // 1. Update Room DB directly
+        val db = HabitDatabase.getInstance(context)
+        val today = DateUtils.getTodayString()
+        db.habitEntryDao().updateCompletion(habitId, today, isCompleted, isSynced = false)
+        
+        // 2. Refresh widget immediately (no app open)
+        HabitFlowWidget().update(context, glanceId)
+        
+        // 3. Queue WorkManager sync to Google Sheets
+        val syncWork = OneTimeWorkRequestBuilder<SyncWorker>()
+            .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+            .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
+            .build()
+        WorkManager.getInstance(context).enqueue(syncWork)
+    }
+}
+
+MOOD ACTION IN LARGE WIDGET:
+class LogMoodAction : ActionCallback {
+    override suspend fun onAction(context, glanceId, parameters) {
+        val moodValue = parameters[ActionParameters.Key<Int>("mood")]!!
+        val db = HabitDatabase.getInstance(context)
+        db.moodEntryDao().insertOrReplace(
+            MoodEntryEntity(date = DateUtils.getTodayString(), mood = moodValue, ...)
+        )
+        HabitFlowWidget().update(context, glanceId)
+        WorkManager.getInstance(context).enqueue(syncWork)
+    }
+}
+
+GLANCE WIDGET PROVIDER:
+class HabitFlowWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget = HabitFlowWidget()
+}
+
+MANIFEST:
+<receiver
+    android:name=".widget.HabitFlowWidgetReceiver"
+    android:exported="true">
+    <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+    </intent-filter>
+    <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/habit_widget_info"/>
+</receiver>
+
+widget_info.xml:
+<appwidget-provider
+    android:minWidth="180dp"
+    android:minHeight="180dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:maxResizeWidth="320dp"
+    android:maxResizeHeight="300dp"
+    android:updatePeriodMillis="1800000"
+    android:previewLayout="@layout/widget_preview"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"/>
+
+WIDGET STYLING:
+- Background: white with 16dp radius
+- Primary color: #7C6FCD for header, progress, XP text
+- Completed habits: green checkbox (#4CAF82)
+- Uncompleted: empty box with purple border
+- Progress bar: rounded, purple fill on gray track
+- Dark mode: Glance auto handles via GlanceTheme
+
+WIDGET AUTO-REFRESH TRIGGERS:
+- Update on WorkManager sync completion: send ACTION_APPWIDGET_UPDATE
+- Update when app comes to foreground (AppLifecycleObserver)
+- Update when any habit marked done inside app
+- Periodic: every 30 min (updatePeriodMillis)
+
+WIDGET CONFIGURATION ACTIVITY (optional):
+If user has >5 daily habits, show a config screen:
+"Choose which habits to show in widget" (max 5)
+Checklist with drag to reorder
+
+EXPECTED OUTPUT:
+- Widget appears in picker with correct preview
+- Small, medium, large sizes all render correctly
+- Tapping checkbox marks habit done WITHOUT opening app
+- Widget updates immediately after tap (checkmark fills)
+- Mood logging works directly in large widget
+- Change syncs to Google Sheets via WorkManager
+- Widget refreshes every 30 min and after each sync
+- Dark mode widget adapts correctly
+```
+
+---
+
+## PHASE 12 — Notifications, Polish, Testing & Release
+
+```
+Final phase — add all notifications, apply complete visual polish, 
+run all tests, fix bugs, and prepare for production release.
+
+NOTIFICATION SYSTEM:
+
+Create NotificationHelper.kt with all notification types:
+
+CHANNEL SETUP (Android 8+):
+  Channel 1: "Habit Reminders" — HIGH priority, sound + vibration
+  Channel 2: "Achievements" — DEFAULT priority, sound
+  Channel 3: "Sync Status" — LOW priority, silent
+  Channel 4: "Mood" — DEFAULT priority
+
+NOTIFICATION TYPES:
+
+1. Daily Habit Reminder (user-set time):
+   Title: "Time to build your habits! 🌟"
+   Body: "You have X habits to complete today"
+   Actions: [Open App] [View Habits]
+   Icon: app icon
+   Color: #7C6FCD
+
+2. Evening Nudge (9 PM if incomplete):
+   Title: "Don't break your streak! 🔥"
+   Body: "X habits remaining today — keep going!"
+   Action: [Complete Now] → opens Home
+
+3. Streak Risk Alert (8 PM if no habit done):
+   Title: "Your X-day streak is at risk! 🚨"
+   Body: "Complete at least one habit to keep your streak"
+
+4. Mood Reminder (9 PM if mood not logged):
+   Title: "How was your day? 🌙"
+   Body: "Take a moment to log your mood"
+   Action: [Log Mood] → opens mood sheet
+
+5. Achievement Unlocked:
+   Title: "🏆 Achievement Unlocked!"
+   Body: "[emoji] [Achievement Name]"
+   Big picture style: shows achievement badge image
+   Action: [View] → opens achievements screen
+
+6. Level Up:
+   Title: "⬆️ Level Up! Congratulations!"
+   Body: "You reached [Level Name]! Keep it up!"
+   
+7. Sync Failed (only when >3 attempts fail):
+   Title: "Sync issue detected"
+   Body: "Your habits are saved locally. Tap to retry."
+   Action: [Retry] → triggers manual sync
+
+8. Weekly Summary (Sunday 8 PM):
+   Title: "📊 Your week at a glance"
+   Body: "[X] habits completed · [N]-day streak · [XP] XP earned"
+   Action: [View Report]
+
+NOTIFICATION SCHEDULING:
+Use AlarmManager (setExactAndAllowWhileIdle) for precise time-based:
+  - Daily reminder
+  - Evening nudge
+  - Mood reminder
+  
+Use WorkManager for:
+  - Streak risk check (nightly)
+  - Weekly summary
+  - Achievement checks (after each sync)
+
+ALARMMANAGER PERMISSION:
+<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+Handle SCHEDULE_EXACT_ALARM permission on Android 12+ gracefully.
+Request permission in onboarding Step 3.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+COMPLETE VISUAL POLISH:
+
+ANIMATIONS:
+1. Screen transitions: Shared element transitions between related screens
+   (habit card → habit detail), plus default slide for others
+2. Home screen: animate habits in with stagger (each card 50ms later)
+3. Progress screen: all charts animate in on first scroll into view
+4. Achievement cards: shimmer animation on unlocked achievements
+5. FAB: scale + rotate morph when opening sheet
+6. Bottom nav: icon fill animation on tab switch
+7. Swipe to delete in habits list: spring-back if not confirmed
+8. Confetti: particle system for level-up and perfect day
+
+MICRO-INTERACTIONS:
+- All buttons: scale 0.96 on press, back to 1.0 on release (spring)
+- Cards: slight scale-down 0.98 on press
+- Toggle switches: custom animated switch in Primary color
+- Checkboxes: draw path animation for checkmark
+- Input focus: smooth border color transition + label float
+
+HAPTIC FEEDBACK:
+  - Habit marked done: VibrationEffect.createOneShot(50ms, LIGHT)
+  - Achievement unlocked: VibrationEffect.createWaveform([0,100,50,100])
+  - Level up: VibrationEffect.createWaveform([0,200,100,200,100,200])
+  - Error: VibrationEffect.EFFECT_DOUBLE_CLICK
+
+LOADING STATES:
+Every screen needs a shimmer placeholder:
+  Create ShimmerBox composable:
+    - Same dimensions as the content it replaces
+    - Animated gradient sweep: white 0% → Primary Light 50% → white 100%
+    - Infinitely repeating, 1200ms cycle
+  
+  Apply to:
+    - Home screen habit cards (3 skeleton cards)
+    - Progress screen chart areas
+    - Achievement cards
+    - Profile stats
+
+ERROR STATES (every screen):
+  Standard error composable:
+    - Illustration (simple SVG line art — no copyright)
+    - Error title (specific, e.g. "Couldn't load habits")
+    - Error body (helpful, e.g. "Check your internet connection")
+    - [Retry] button in Primary
+
+EMPTY STATES (every list/section):
+  Each has unique illustration + message:
+    - No habits: person planting a seed 🌱
+    - No mood logs: person looking at stars 🌟
+    - No achievements: empty trophy 🏆
+    - No data in charts: calendar with no marks 📅
+
+DARK MODE COMPLETE POLISH:
+  Verify every screen in dark mode:
+  - No hardcoded white/black colors anywhere
+  - All use theme tokens (MaterialTheme.colorScheme.*)
+  - Charts invert correctly
+  - Widget adapts
+  - Notifications look correct
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TESTING:
+
+UNIT TESTS:
+□ DateUtils — all formatting methods
+□ XpEngine — base XP, streak bonus, perfect day bonus, level calculations
+□ Streak calculation — current + best streak logic
+□ SyncRepository — structure detection, conflict resolution
+□ Achievement check logic — all 16 achievements
+
+INTEGRATION TESTS:
+□ Add habit → appears in list → column in Sheet
+□ Mark done in app → TRUE in Sheet
+□ Mark done in widget → app does not open → TRUE in Sheet
+□ Add column in Sheet → habit appears in app after sync
+□ Offline mark done → queued → syncs when connected
+□ Level up → overlay shows → DataStore updated
+□ Achievement unlock → toast shows → card animates
+
+UI TESTS (Compose):
+□ Onboarding navigation (all 5 slides)
+□ Add habit multi-step form (all 5 steps, validation)
+□ Home screen checkbox interaction
+□ Mood selection and saving
+□ Settings toggles persist across restart
+
+WIDGET TESTS:
+□ Widget renders on home screen
+□ Checkbox tap marks done (no app launch)
+□ Widget refreshes after marking done
+□ Widget updates after app sync
+
+BUG FIXES CHECKLIST:
+□ Add habit never silently fails (always shows error or success)
+□ Widget checkbox never opens app (always uses ActionCallback)
+□ Token refresh never causes data loss
+□ Streak doesn't break on device timezone change
+□ Today's row always created before any marking
+□ Checkbox data validation (not plain TRUE text) in sheets
+□ No crash if Google Sheet not connected (graceful degraded mode)
+□ No crash on first launch (empty DB fully handled)
+□ Large widget handles 0 habits (empty state)
+□ All edge cases for week/month boundary dates handled
+
+PERFORMANCE CHECKLIST:
+□ Room queries use indexes (verify with Explain)
+□ Widget DB read < 100ms (synchronous, on Widget update thread)
+□ Sheets API batch writes (never sequential individual cell writes)
+□ Compose recompositions minimized (use stable data classes, keys in LazyColumn)
+□ Lottie animations use LottieConstants.IterateForever only when needed
+□ Image loading: Coil with memory + disk cache
+□ Remove all Log.d, println before release build
+
+PRODUCTION RELEASE CHECKLIST:
+□ ProGuard R8 rules for: Room, Hilt, Retrofit, Gson, Vico, Lottie, Glance
+□ App signing keystore created (store safely outside project)
+□ Manifest permissions minimal and documented with rationale
+□ Google Cloud Console: OAuth consent screen completed
+□ Privacy Policy URL published and linked in manifest
+□ App icon: adaptive icon (foreground + background layers)
+   All sizes: mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi
+□ Play Store screenshots prepared (6 phone + 4 tablet)
+□ versionCode: 1, versionName: "1.0.0"
+□ minSdk: 26, targetSdk: 35, compileSdk: 35
+□ Physical device testing: Android 10, 12, 14
+
+PLAY STORE LISTING:
+App Name: HabitFlow — Habit Tracker
+Short Description (80 chars):
+"Track habits daily. Google Sheets sync. Earn XP. Build your best life."
+
+Feature Graphic: Purple gradient with app screenshots arranged
+
+Tags: habit tracker, daily routine, productivity, google sheets, XP, 
+      streak tracker, mood tracker, self improvement
+
+EXPECTED FINAL OUTPUT:
+✓ All 12 phases working together seamlessly
+✓ Complete onboarding → auth → home → habits → progress → profile flow
+✓ Mood tracking fully functional
+✓ Gamification (XP, levels, achievements) all working
+✓ Widget marks habits done without opening app
+✓ Bidirectional Google Sheets sync working
+✓ All notifications firing at correct times
+✓ Light mode + Dark mode + Neobrutalism theme all look great
+✓ All shimmer loading, error, and empty states implemented
+✓ App signed and ready for Play Store upload
+```
+
+---
+
+### 📋 Phase Summary Table
+
+| Phase | Focus | Key Screens/Features |
+|---|---|---|
+| 1 | Setup + Design System | Tokens, theme, nav, fonts, colors |
+| 2 | Onboarding + Auth | 3 slides, sign in/up, 5-step setup |
+| 3 | Data Layer | Room DB, models, DAOs, repositories |
+| 4 | Google Sheets Sync | Auth, API, bidirectional sync engine |
+| 5 | Home Screen | Dashboard, mood card, habit list, mark done |
+| 6 | Habits Management | Add/edit/delete, 5-step form, templates |
+| 7 | Mood Tracker | Daily logging, calendar, charts, insights |
+| 8 | Progress & Reports | Heatmap, XP chart, habit stats, correlation |
+| 9 | Gamification | XP engine, levels, 16 achievements, streaks |
+| 10 | Profile & Settings | Stats, avatar, all settings, theme toggle |
+| 11 | Glance Widget | Mark done without opening, mood widget |
+| 12 | Polish + Release | Animations, notifications, tests, Play Store |
+
+**Give each prompt to your AI coding assistant one at a time. Verify the expected outputs listed at the end of each phase before proceeding to the next.**

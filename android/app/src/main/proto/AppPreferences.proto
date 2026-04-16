@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+option java_package = "com.habitflow.habit_flow";
+option java_multiple_files = true;
+
+message AppPreferences {
+  bool is_onboarded = 1;
+  bool is_dark_mode = 2;
+  bool is_neobrutalism_theme = 3;
+  string user_name = 4;
+  int32 user_avatar_index = 5;
+  string google_account_email = 6;
+  string google_sheet_id = 7;
+  int64 last_sync_timestamp = 8;
+  int32 reminder_time_hour = 9;
+  int32 reminder_time_minute = 10;
+  int32 sync_frequency_minutes = 11;
+  int32 total_xp = 12;
+  int32 current_level = 13;
+}
